@@ -8,9 +8,9 @@
 /data
 /src/recplay/__pycache__
 /src/rpjepa/__pycache__
-/notebooks/01_reproductions/Stock_trend_RQA_transposed_transformer/__pycache__/
+/Research/Reproductions/Stock_trend_RQA_transposed_transformer/__pycache__
 /results
-/notebooks/tables
+/Research/tables
 /plans
 /src/condpred/__pycache__
 /src/condpred/features/__pycache__
@@ -23,3 +23,4 @@
 /recurrence_fills/data/processed/
 /recurrence_fills/data/vitaldb/snuadc/
 /recurrence_fills/
+/Research/Main/.ipynb_checkpoints
