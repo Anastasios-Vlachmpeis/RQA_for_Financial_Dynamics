@@ -16,6 +16,8 @@ The simulation measures how much recurrence structure survives noise. The financ
 
 [Shared RP and RQA code](src/recplay/) implements delay embedding, Euclidean distance, symmetric β-divergence, recurrence-rate thresholds and recurrence quantification analysis (RQA). The [foundations notebooks](notebooks/00_foundations/) illustrate how embedding and thresholds change a plot. The [macro notebook](notebooks/02_macro/CPI_UNRATE_FEDFUNDS_RR.ipynb) uses individual and joint RPs to describe recurrence across inflation, unemployment and the federal funds rate; it does not forecast them. The [predictability notebooks](notebooks/04_predictability/) test how well RQA measures track predictability in systems with known dynamics.
 
+**Choosing β, embedding dimension m, and delay τ.** The [embedding search](Research/Main/m%2Ct%2C%CE%B2%20search/Embedding_prediction_error.ipynb) scores candidate (m, τ) pairs using Ragwitz–Kantz local-constant prediction and, separately, a Euclidean RP-CNN. The [β grid](Research/Main/m%2Ct%2C%CE%B2%20search/Beta_grid_by_embedding.ipynb) tests five β values at each of the ten embeddings using the β-RP construction from Deckert et al. The [Bayesian search](Research/Main/m%2Ct%2C%CE%B2%20search/Bayesian_embedding_beta_search.ipynb) searches the same embeddings over a finer β grid using a Gaussian-process surrogate and expected improvement. Both β searches rank settings by forecast error on expanding folds within the training period, without using validation or test data.
+
 Source data and generated tables are not tracked. The equity-premium reproduction uses the monthly Goyal–Welch workbook; E4 uses the archived Oxford–Man Realized Library. The [simulation and evaluation code](src/condpred/) is shared by E3 and E4.
 
 ## References
@@ -25,6 +27,11 @@ Source data and generated tables are not tracked. The equity-premium reproductio
 - Marwan, N., Romano, M. C., Thiel, M., & Kurths, J. (2007). [Recurrence plots for the analysis of complex systems](https://doi.org/10.1016/j.physrep.2006.11.001). *Physics Reports*, 438, 237–329.
 - Deckert, E., Dreesen, P., Marwan, N., & Boussé, M. (2025). [Beta-divergence-based recurrence plots for audio time-series analysis](https://doi.org/10.23919/EUSIPCO63237.2025.11226301). *EUSIPCO*, 291–295. The source for the β-RP method; the application in this paper is audio, not finance.
 - Romano, M. C., Thiel, M., Kurths, J., & von Bloh, W. (2004). [Multivariate recurrence plots](https://doi.org/10.1016/j.physleta.2004.07.066). *Physics Letters A*, 330, 214–223.
+
+**Parameter search**
+
+- Ragwitz, M., & Kantz, H. (2002). [Markov models from data by simple nonlinear time series predictors in delay embedding spaces](https://doi.org/10.1103/PhysRevE.65.056201). *Physical Review E*, 65, 056201. Basis for selecting embedding dimension and delay by local prediction error.
+- Jones, D. R., Schonlau, M., & Welch, W. J. (1998). [Efficient global optimization of expensive black-box functions](https://doi.org/10.1023/A:1008306431147). *Journal of Global Optimization*, 13, 455–492. Basis for selecting the next Bayesian-search trial by expected improvement.
 
 **Financial applications of recurrence plots**
 
