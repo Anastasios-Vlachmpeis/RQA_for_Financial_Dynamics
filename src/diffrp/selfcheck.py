@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from diffrp import data, train
+from diffrp import data, selector, train
 from diffrp.layer import DifferentiableBetaRP, beta_divergence
 from diffrp.models import DiffRPHARNet, RawHARNet, qlike_loss
 
@@ -126,6 +126,26 @@ def run() -> dict:
     short_folds = data.expanding_folds(short_mkt, mode='dev', purge_windows=True)
     purge_ok = purge_ok and (len(short_folds) == 1)
     results['expanding_folds enforces purge gap >= max(W, h)'] = bool(purge_ok)
+
+    # 8. Uniform lag_init, synthetic generators, AMI+FNN clamping, and cosine+history fit_fold
+    rp_u = DifferentiableBetaRP(window=40, max_lag=8, learn_lags=True, lag_init='uniform')
+    w_u = rp_u.lag_weights[0]
+    u_ok = bool(torch.allclose(w_u, torch.full_like(w_u, 1.0 / 9.0), atol=1e-6))
+    s1 = selector.synth_sparse_lags(n=400, seed=1)
+    s2 = selector.synth_markov_memory(n=400, mean_dwell=15.0, seed=2)
+    s3 = selector.synth_jump_fade(n=400, seed=3)
+    synth_ok = all(np.isfinite(s).all() and (s > 0).all() for s in (s1, s2, s3))
+    m_ami, tau_ami, ami_lags = selector.select_ami_fnn(s1, max_lag=22)
+    ami_ok = (m_ami >= 1) and (tau_ami >= 1) and (max(ami_lags) <= 22) and (len(ami_lags) == m_ami)
+    m_cos = train.build_arm('beta_rp', use_decay=True, window=40, max_lag=8, lag_init='uniform',
+                            beta_init=4.0, half_life_init=90.0)
+    res_cos = train.fit_fold(
+        m_cos, win_b.numpy(), y_b.numpy(), har_lp.numpy(),
+        np.arange(16), np.arange(16, 24), epochs=3, batch_size=8,
+        rp_lr=3e-2, lag_entropy_weight=1e-3, cosine_schedule=True, record_history=True, seed=1, device='cpu',
+    )
+    hist_ok = len(res_cos['history']) == 3 and np.isfinite(res_cos['qlike'])
+    results['uniform lag_init, synth generators, AMI+FNN, cosine history'] = bool(u_ok and synth_ok and ami_ok and hist_ok)
 
     return results
 

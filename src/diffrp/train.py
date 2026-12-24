@@ -21,16 +21,20 @@ def build_arm(
     n_channels: int = 1,
     beta_init: float | tuple[float, ...] = 1.5,
     learn_lags: bool = True,
+    lag_init: str = 'fixed',
+    fixed_lags: tuple[int, ...] = (0, 1, 2, 3),
+    half_life_init: float = 30.0,
     temperature: float = 0.35,
     ste: bool = False,
     hidden: int = 16,
 ) -> torch.nn.Module:
     if geometry == 'raw':
-        return RawHARNet(window=window, hidden=hidden, use_decay=use_decay)
+        return RawHARNet(window=window, hidden=hidden, use_decay=use_decay, half_life_init=half_life_init)
     if geometry == 'euc_rp':
         rp = DifferentiableBetaRP(
             window=window, max_lag=max_lag, n_channels=1,
             beta_init=2.0, learn_beta=False, learn_lags=learn_lags,
+            lag_init=lag_init, fixed_lags=fixed_lags, half_life_init=half_life_init,
             temperature=temperature, ste=ste, use_decay=use_decay,
         )
         return DiffRPHARNet(rp, hidden=hidden)
@@ -38,6 +42,7 @@ def build_arm(
         rp = DifferentiableBetaRP(
             window=window, max_lag=max_lag, n_channels=n_channels,
             beta_init=beta_init, learn_beta=True, learn_lags=learn_lags,
+            lag_init=lag_init, fixed_lags=fixed_lags, half_life_init=half_life_init,
             temperature=temperature, ste=ste, use_decay=use_decay,
         )
         return DiffRPHARNet(rp, hidden=hidden)
@@ -56,6 +61,8 @@ def fit_fold(
     lr: float = 1e-3,
     rp_lr: float = 5e-3,
     lag_entropy_weight: float = 0.0,
+    cosine_schedule: bool = False,
+    record_history: bool = False,
     seed: int = 42,
     device: str | None = None,
 ) -> dict:
@@ -82,11 +89,14 @@ def fit_fold(
     if rp_params:
         groups.append({'params': rp_params, 'lr': rp_lr})
     opt = torch.optim.Adam(groups)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(epochs, 1)) if cosine_schedule else None
+    history = []
 
     fit_t = torch.as_tensor(fit_idx, dtype=torch.long)
-    for _ in range(epochs):
+    for ep in range(epochs):
         model.train()
         perm = fit_t[torch.randperm(len(fit_t), generator=gen)]
+        ep_loss, n_batches = 0.0, 0
         for batch in perm.split(batch_size):
             b = batch.to(dev)
             opt.zero_grad(set_to_none=True)
@@ -97,6 +107,13 @@ def fit_fold(
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
+            ep_loss += float(loss.detach())
+            n_batches += 1
+        if sched is not None:
+            sched.step()
+        if record_history:
+            snap = model.rp.summary() if hasattr(model, 'rp') else model.summary()
+            history.append(dict(epoch=ep + 1, train_qlike=ep_loss / max(n_batches, 1), **snap))
 
     model.eval()
     preds, rr_vals = [], []
@@ -124,7 +141,7 @@ def fit_fold(
     learned = model.rp.summary() if hasattr(model, 'rp') else model.summary()
     if rr_vals:
         learned['soft_rr'] = np.mean(rr_vals, axis=0).tolist()
-    return dict(
+    out = dict(
         forecast=f,
         har_forecast=har_f,
         qlike_daily=q_model,
@@ -134,6 +151,9 @@ def fit_fold(
         delta_qlike=float((q_model - q_har).mean()),
         learned=learned,
     )
+    if record_history:
+        out['history'] = history
+    return out
 
 
 def run_factorial(

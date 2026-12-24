@@ -82,6 +82,7 @@ class DifferentiableBetaRP(nn.Module):
         beta_bounds: tuple[float, float] = (-0.5, 6.0),
         learn_beta: bool = True,
         learn_lags: bool = True,
+        lag_init: str = 'fixed',
         fixed_lags: tuple[int, ...] = (0, 1, 2, 3),
         eps_init: float = -1.28,
         temperature: float = 0.35,
@@ -125,10 +126,12 @@ class DifferentiableBetaRP(nn.Module):
 
         # Lag bank weights w_ℓ >= 0, sum_ℓ w_ℓ = 1
         if learn_lags:
-            # Mild initial tilt toward fixed_lags so training starts close to standard embedding
             alpha0 = torch.zeros(n_channels, max_lag + 1)
-            for lag in fixed_lags:
-                alpha0[:, lag] = 1.0
+            if lag_init == 'fixed':
+                for lag in fixed_lags:
+                    alpha0[:, lag] = 1.0
+            elif lag_init != 'uniform':
+                raise ValueError(f"lag_init must be 'fixed' or 'uniform', got {lag_init!r}")
             self.alpha = nn.Parameter(alpha0)
         else:
             w_fixed = torch.zeros(n_channels, max_lag + 1)
