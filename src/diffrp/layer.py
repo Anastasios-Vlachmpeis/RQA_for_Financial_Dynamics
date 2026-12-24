@@ -28,33 +28,36 @@ def beta_divergence(x: torch.Tensor, y: torch.Tensor, beta: torch.Tensor,
     near_0 = beta.abs() < sing_eps
     delta = beta - 1.0
     near_1 = delta.abs() < sing_eps
+    has_0 = bool(near_0.any())
+    has_1 = bool(near_1.any())
 
-    # Safe beta for general branch so backward through torch.where never divides by 0.
-    beta_safe = torch.where(near_0 | near_1, torch.full_like(beta, 2.0), beta)
-    phi_gen = (torch.exp(beta_safe * ell) - 1.0 - beta_safe * (r - 1.0)) / (beta_safe * (beta_safe - 1.0))
+    if not has_0 and not has_1:
+        phi = (torch.exp(beta * ell) - 1.0 - beta * (r - 1.0)) / (beta * (beta - 1.0))
+    else:
+        # Safe beta for general branch so backward through torch.where never divides by 0.
+        beta_safe = torch.where(near_0 | near_1, torch.full_like(beta, 2.0), beta)
+        phi = (torch.exp(beta_safe * ell) - 1.0 - beta_safe * (r - 1.0)) / (beta_safe * (beta_safe - 1.0))
+        ell2 = ell * ell
+        ell3 = ell2 * ell
+        ell4 = ell2 * ell2
+        ell5 = ell4 * ell
+        if has_0:
+            b0 = torch.where(near_0, beta, torch.zeros_like(beta))
+            phi_0 = ((r - 1.0 - ell)
+                     - 0.5 * b0 * ell2
+                     - (1.0 / 6.0) * (b0 * b0) * ell3
+                     - (1.0 / 24.0) * (b0 ** 3) * ell4
+                     - (1.0 / 120.0) * (b0 ** 4) * ell5) / (1.0 - b0)
+            phi = torch.where(near_0, phi_0, phi)
+        if has_1:
+            d1 = torch.where(near_1, delta, torch.zeros_like(delta))
+            phi_1 = ((r * ell - r + 1.0)
+                     + r * (0.5 * d1 * ell2
+                            + (1.0 / 6.0) * (d1 * d1) * ell3
+                            + (1.0 / 24.0) * (d1 ** 3) * ell4
+                            + (1.0 / 120.0) * (d1 ** 4) * ell5)) / (1.0 + d1)
+            phi = torch.where(near_1, phi_1, phi)
 
-    ell2 = ell * ell
-    ell3 = ell2 * ell
-    ell4 = ell2 * ell2
-    ell5 = ell4 * ell
-
-    # Taylor expansion of φ_β(r) around β = 0: (r − 1 − ℓ − βℓ²/2 − β²ℓ³/6 − β³ℓ⁴/24 − β⁴ℓ⁵/120) / (1 − β)
-    b0 = torch.where(near_0, beta, torch.zeros_like(beta))
-    phi_0 = ((r - 1.0 - ell)
-             - 0.5 * b0 * ell2
-             - (1.0 / 6.0) * (b0 * b0) * ell3
-             - (1.0 / 24.0) * (b0 ** 3) * ell4
-             - (1.0 / 120.0) * (b0 ** 4) * ell5) / (1.0 - b0)
-
-    # Taylor expansion around β = 1 (δ = β − 1): ((rℓ − r + 1) + r(δℓ²/2 + δ²ℓ³/6 + δ³ℓ⁴/24 + δ⁴ℓ⁵/120)) / (1 + δ)
-    d1 = torch.where(near_1, delta, torch.zeros_like(delta))
-    phi_1 = ((r * ell - r + 1.0)
-             + r * (0.5 * d1 * ell2
-                    + (1.0 / 6.0) * (d1 * d1) * ell3
-                    + (1.0 / 24.0) * (d1 ** 3) * ell4
-                    + (1.0 / 120.0) * (d1 ** 4) * ell5)) / (1.0 + d1)
-
-    phi = torch.where(near_0, phi_0, torch.where(near_1, phi_1, phi_gen))
     scale = torch.exp(beta * torch.log(y))
     return (scale * phi).clamp_min(0.0)
 
@@ -145,7 +148,6 @@ class DifferentiableBetaRP(nn.Module):
         n = self.n_states
         self.register_buffer('offdiag', (~torch.eye(n, dtype=torch.bool)).float())
         self.register_buffer('ages', torch.arange(n - 1, -1, -1, dtype=torch.float32))
-        self.register_buffer('diag_idx', torch.arange(max_lag + 1, dtype=torch.long))
 
     @property
     def beta(self) -> torch.Tensor:
@@ -188,15 +190,24 @@ class DifferentiableBetaRP(nn.Module):
         x = (win / med).clamp_min(1e-12)                # (B, W)
 
         # Lag-0 pairwise matrix P_{b,c,t,s} = d_β(x_{b,t} | x_{b,s}), shape (B, C, W, W)
-        beta_4d = self.beta.view(1, self.n_channels, 1, 1)
-        P = beta_divergence(x[:, None, :, None], x[:, None, None, :], beta_4d)
+        if not self.learn_beta and bool((self.beta_fixed == 2.0).all()):
+            diff = x[:, None, :, None] - x[:, None, None, :]
+            P = (0.5 * diff * diff).expand(-1, self.n_channels, -1, -1)
+        else:
+            beta_4d = self.beta.view(1, self.n_channels, 1, 1)
+            P = beta_divergence(x[:, None, :, None], x[:, None, None, :], beta_4d)
 
-        # Sum Σ_{ℓ=0}^L w_{c,ℓ} P_{b,c,L+i-ℓ,L+j-ℓ} via a diagonal (L+1)×(L+1) grouped conv2d
-        w = self.lag_weights                            # (C, L+1)
-        ksize = self.max_lag + 1
-        kernel = torch.zeros(self.n_channels, 1, ksize, ksize, device=P.device, dtype=P.dtype)
-        kernel[:, 0, self.diag_idx, self.diag_idx] = torch.flip(w, dims=(-1,))
-        return F.conv2d(P, kernel, groups=self.n_channels)
+        # Sum Σ_{ℓ=0}^L w_{c,ℓ} P_{b,c,L+i-ℓ,L+j-ℓ} along the (L+1) diagonal shifts only — O(L) FLOPs
+        # Zero-copy view of shape (B, C, L+1, N, N) where k = L - ℓ indexes P[..., i+k, j+k]
+        P = P.contiguous()
+        B, C, W, _ = P.shape
+        sB, sC, sH, sW = P.stride()
+        diag_view = P.as_strided(
+            size=(B, C, self.max_lag + 1, self.n_states, self.n_states),
+            stride=(sB, sC, sH + sW, sH, sW),
+        )
+        w_rev = torch.flip(self.lag_weights, dims=(-1,))  # (C, L+1), index k -> lag L - k
+        return torch.einsum('bclij,cl->bcij', diag_view, w_rev)
 
     def forward(self, win: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Return (soft_rp, mask) both of shape (B, C, N, N).

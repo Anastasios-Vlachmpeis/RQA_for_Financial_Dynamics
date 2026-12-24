@@ -89,7 +89,7 @@ def fit_fold(
         perm = fit_t[torch.randperm(len(fit_t), generator=gen)]
         for batch in perm.split(batch_size):
             b = batch.to(dev)
-            opt.zero_grad()
+            opt.zero_grad(set_to_none=True)
             pred = model(win_t[b], har_t[b])
             loss = qlike_loss(pred, y_t[b])
             if lag_entropy_weight > 0.0 and hasattr(model, 'rp') and model.rp.learn_lags:
@@ -99,11 +99,17 @@ def fit_fold(
             opt.step()
 
     model.eval()
-    preds = []
+    preds, rr_vals = [], []
     with torch.inference_mode():
         for chunk in torch.as_tensor(score_idx, dtype=torch.long).split(512):
             c = chunk.to(dev)
             preds.append(model(win_t[c], har_t[c]).cpu().numpy())
+            if hasattr(model, 'rp'):
+                rp_out, rp_mask = model.rp(win_t[c])
+                w_off = rp_mask * model.rp.offdiag[None, None, :, :]
+                # Mean soft recurrence rate (normalized by mask so fixed_W and decay_B are comparable)
+                rr_vals.append(((rp_out * model.rp.offdiag[None, None, :, :]).sum(dim=(-2, -1))
+                                / w_off.sum(dim=(-2, -1)).clamp_min(1e-8)).mean(0).cpu().numpy())
     log_f = np.concatenate(preds)
     f = np.exp(log_f)
     har_f = np.exp(har_log_pred[score_idx])
@@ -116,9 +122,13 @@ def fit_fold(
     q_model = _qlike(y_sc, f)
     q_har = _qlike(y_sc, har_f)
     learned = model.rp.summary() if hasattr(model, 'rp') else model.summary()
+    if rr_vals:
+        learned['soft_rr'] = np.mean(rr_vals, axis=0).tolist()
     return dict(
         forecast=f,
         har_forecast=har_f,
+        qlike_daily=q_model,
+        har_qlike_daily=q_har,
         qlike=float(q_model.mean()),
         har_qlike=float(q_har.mean()),
         delta_qlike=float((q_model - q_har).mean()),
@@ -134,19 +144,23 @@ def run_factorial(
     max_lag: int = 22,
     horizon: int = 1,
     n_channels: int = 1,
-    beta_init: float | tuple[float, ...] = 1.5,
-    epochs: int = 25,
+    beta_init: float | tuple[float, ...] = 0.5,
+    epochs: int = 20,
+    batch_size: int = 128,
     seed: int = 42,
     device: str | None = None,
-) -> tuple[pd.DataFrame, list[dict]]:
+    return_daily: bool = False,
+):
     """Run the matched 2 × 3 factorial ({fixed_W, decay_B} × {raw, euc_rp, beta_rp})."""
     panel = data.load_panel(data_dir, mode=mode)
-    rows, traces = [], []
+    rows, daily_frames, traces = [], [], []
     for sym in symbols:
         mkt = data.market_windows(panel.loc[sym], window=window, horizon=horizon)
         folds = data.expanding_folds(mkt, mode=mode, purge_windows=True)
         for fold_name, fit_idx, score_idx in folds:
             har_lp = data.fit_har_log_pred(mkt['har_x'], mkt['y'], fit_idx)
+            dates_sc = mkt['dates'][score_idx]
+            y_sc = mkt['y'][score_idx]
             for use_decay in (False, True):
                 mem = 'decay_B' if use_decay else 'fixed_W'
                 for geom in ('raw', 'euc_rp', 'beta_rp'):
@@ -157,7 +171,7 @@ def run_factorial(
                     )
                     res = fit_fold(
                         model, mkt['win'], mkt['y'], har_lp, fit_idx, score_idx,
-                        epochs=epochs, seed=seed, device=device,
+                        epochs=epochs, batch_size=batch_size, seed=seed, device=device,
                     )
                     rows.append(dict(
                         symbol=sym, fold=fold_name, memory=mem, geometry=geom,
@@ -165,4 +179,15 @@ def run_factorial(
                         har_qlike=res['har_qlike'], delta_qlike=res['delta_qlike'],
                     ))
                     traces.append(dict(symbol=sym, fold=fold_name, memory=mem, geometry=geom, **res['learned']))
-    return pd.DataFrame(rows), traces
+                    if return_daily:
+                        daily_frames.append(pd.DataFrame(dict(
+                            symbol=sym, fold=fold_name, memory=mem, geometry=geom,
+                            date=dates_sc, y=y_sc, forecast=res['forecast'],
+                            har_forecast=res['har_forecast'],
+                            qlike=res['qlike_daily'], har_qlike=res['har_qlike_daily'],
+                            delta_qlike=res['qlike_daily'] - res['har_qlike_daily'],
+                        )))
+    fold_df = pd.DataFrame(rows)
+    if return_daily:
+        return fold_df, pd.concat(daily_frames, ignore_index=True), traces
+    return fold_df, traces
