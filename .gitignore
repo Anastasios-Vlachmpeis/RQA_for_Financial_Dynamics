@@ -28,3 +28,4 @@ reports/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+/notebooks/tables/european_indices/
