@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from recplay.embedding import embed
-from recplay.recurrence import euclidean_distances, symmetric_beta_matrix, threshold_by_rate
+from recplay.recurrence import beta_matrix, euclidean_distances, symmetric_beta_matrix, threshold_by_rate
 from recplay.rqa import rqa
 
 
@@ -24,7 +24,12 @@ def euclidean_distance(z: np.ndarray, m: int, tau: int) -> np.ndarray:
 
 
 def beta_distance(z: np.ndarray, m: int, tau: int, beta: float) -> np.ndarray:
-    """Symmetric β-divergence between embedded exp(z) states (exp makes them strictly positive)."""
+    """β-divergence d(state i | state j) between embedded exp(z) states (exp makes them strictly positive)."""
+    return beta_matrix(embed(np.exp(z), m, tau), beta)
+
+
+def symmetric_beta_distance(z: np.ndarray, m: int, tau: int, beta: float) -> np.ndarray:
+    """beta_distance averaged over its two directions. Only for reproducing results made before 2026-12-27."""
     return symmetric_beta_matrix(embed(np.exp(z), m, tau), beta)
 
 
@@ -37,7 +42,8 @@ def rqa_frame(data: pd.DataFrame, series: dict, joints: dict, W: int, m: int, ta
               distance, theiler: int = 1, step: int = 1) -> pd.DataFrame:
     """rqa() of every single-series RP (thresholded at rate rr) and every joint RP, columns '<prefix>_<measure>'.
 
-    Also RR_last: the recurrence rate of the window's last state (the current month) with the rest of the window.
+    Also RR_last: the recurrence rate of the window's last state (the current month) with the rest of the window,
+    read from its row, i.e. with the last state as the first argument of the distance.
     Windows end every `step` rows, starting at row W - 1.
     """
     arrays = {p: data[c].to_numpy(dtype=float) for p, c in series.items()}
