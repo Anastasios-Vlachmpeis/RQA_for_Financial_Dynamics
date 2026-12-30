@@ -7,8 +7,8 @@ The series is cut into windows of --chunk-len samples, starting every --step sam
 with the current window shaded. The embedding is the (m, τ), m >= 2, that keeps the most vectors
 per window.
 
-Run:  python recplay_3d_viewer.py [--ticker CSG.AS] [--start 2026-09-01 --end 2026-09-02]
-                                  [--chunk-len 20] [--step 1] [--eps 0.3] [--fixed-z]
+Run:  python tools/intraday_3d_viewer.py [--ticker CSG.AS] [--start 2026-09-01 --end 2026-09-02]
+                                            [--chunk-len 20] [--step 1] [--eps 0.3] [--fixed-z]
 Without --start/--end the most recent trading day is used (Yahoo keeps 2-min data ~60 days).
 --fixed-z uses one z scale (the largest ε_max over all windows) so heights compare across time;
 by default each window's z-axis ends at its own ε_max.
@@ -26,7 +26,7 @@ from matplotlib.transforms import blended_transform_factory
 from matplotlib.widgets import Slider
 
 HERE = Path(__file__).resolve().parent
-yf.set_tz_cache_location(str(HERE / "../../data/raw/yahoo/py-yfinance-cache"))
+yf.set_tz_cache_location(str(HERE / "../data/raw/yahoo/py-yfinance-cache"))
 
 
 def best_embedding(n):

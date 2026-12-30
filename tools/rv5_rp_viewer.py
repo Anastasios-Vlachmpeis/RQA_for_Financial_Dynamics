@@ -33,7 +33,7 @@ DATA = ROOT / "data/processed/european_indices/train.csv"
 
 def load_history():
     if not DATA.is_file():
-        raise SystemExit(f"Missing {DATA}. Export it from Research/Main/Index_training_panel.ipynb.")
+        raise SystemExit(f"Missing {DATA}. Export it from Research/Main/build_european_index_panel.ipynb.")
     panel = pd.read_csv(DATA, usecols=["Symbol", "date", "rv5", "daily_log_return"], parse_dates=["date"])
     panel["daily_log_return"] *= 100
     history = {}

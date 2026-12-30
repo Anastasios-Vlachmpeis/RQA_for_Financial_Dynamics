@@ -1,6 +1,6 @@
 # Why predict HAR's error instead of something else?
 
-Context: [HAR_residual_RP.ipynb](HAR_residual_RP.ipynb). HAR forecasts next-session log `rv5`; a CNN sees only the recurrence plot and predicts HAR's error; the final forecast is HAR + CNN.
+Context: [har_plus_plot_images.ipynb](har_plus_plot_images.ipynb). HAR forecasts next-session log `rv5`; a CNN sees only the recurrence plot and predicts HAR's error; the final forecast is HAR + CNN.
 
 ## The question decides the target
 

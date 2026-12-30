@@ -13,11 +13,16 @@ dependencies = [
     "pandas",
     "matplotlib",
     "scipy",
+    "scikit-learn",
+    "joblib",
+    "yfinance",
 ]
 
 [project.optional-dependencies]
 dl = ["torch"]
 calendars = ["exchange-calendars==4.13.3"]
+condpred = ["lightgbm", "PyWavelets"]
+twoway = ["numba"]
 dev = ["pytest"]
 
 [tool.setuptools.packages.find]

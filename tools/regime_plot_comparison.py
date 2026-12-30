@@ -53,7 +53,7 @@ DATA = ROOT / "data/processed/european_indices/train.csv"
 def load_history():
     """Load the 8 retained development indices from the 2003-2014 training panel."""
     if not DATA.is_file():
-        raise SystemExit(f"Missing {DATA}. Export it from Research/Main/Index_training_panel.ipynb.")
+        raise SystemExit(f"Missing {DATA}. Export it from Research/Main/build_european_index_panel.ipynb.")
     panel = pd.read_csv(
         DATA,
         usecols=["Symbol", "date", "regular_session", "rv5", "bv"],

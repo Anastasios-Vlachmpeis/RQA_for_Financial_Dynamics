@@ -1,6 +1,6 @@
 # Addendum: K₂, added after the main run
 
-Added on 14 Dec 2026 at Anastasios's request (about 18:30 UTC), after the main study had finished. It is **not** part of the frozen card ([00_reference_card.md](00_reference_card.md)). The predictions below were written before the full K₂ run. They are not blind, though: a side check on 36 settings had already been seen (`Research/tables/rqadesc/k2_sidecheck/`).
+Added on 14 Dec 2026 at Anastasios's request (about 18:30 UTC), after the main study had finished. It is **not** part of the frozen card ([00_reference_card.md](../../Research/RQA%20Measures/00_reference_card.md)). The predictions below were written before the full K₂ run. They are not blind, though: a side check on 36 settings had already been seen (`Research/tables/rqadesc/k2_sidecheck/`).
 
 ## The measure
 
