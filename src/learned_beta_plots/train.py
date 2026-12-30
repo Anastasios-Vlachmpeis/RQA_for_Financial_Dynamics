@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from diffrp import data
-from diffrp.layer import DifferentiableBetaRP
-from diffrp.models import DiffRPHARNet, RawHARNet, qlike_loss
+from learned_beta_plots import data
+from learned_beta_plots.layer import DifferentiableBetaRP
+from learned_beta_plots.models import DiffRPHARNet, RawHARNet, qlike_loss
 
 
 def build_arm(

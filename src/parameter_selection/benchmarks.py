@@ -3,8 +3,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from diffrp import data, selector as diff_sel
-from rqaselect import common, method1, method2, method3
+from learned_beta_plots import data, selector as diff_sel
+from parameter_selection import (
+    add_lags_one_by_one as method2,
+    common,
+    ridge_and_surrogate_tests as method3,
+    uniform_lags_by_prediction as method1,
+)
 
 
 def _pers_qlike(y: np.ndarray, pers_log: np.ndarray) -> float:

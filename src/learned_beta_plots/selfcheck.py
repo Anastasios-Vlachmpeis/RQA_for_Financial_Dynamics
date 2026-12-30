@@ -1,11 +1,11 @@
-"""Fast unit and gradient checks for diffrp. Run: python -m diffrp.selfcheck (with src on PYTHONPATH)."""
+"""Fast unit and gradient checks for learned_beta_plots. Run: python -m learned_beta_plots.selfcheck."""
 import numpy as np
 import pandas as pd
 import torch
 
-from diffrp import data, selector, train
-from diffrp.layer import DifferentiableBetaRP, beta_divergence
-from diffrp.models import DiffRPHARNet, RawHARNet, qlike_loss
+from learned_beta_plots import data, selector, train
+from learned_beta_plots.layer import DifferentiableBetaRP, beta_divergence
+from learned_beta_plots.models import DiffRPHARNet, RawHARNet, qlike_loss
 
 
 def _ref_beta_div(x: np.ndarray, y: np.ndarray, beta: float) -> np.ndarray:

@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 from numpy.lib.stride_tricks import sliding_window_view
 
-from diffrp import data, train
+from learned_beta_plots import data, train
 from recplay.embedding import average_mutual_information, false_nearest_fraction, first_local_minimum
 
 

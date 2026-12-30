@@ -1,7 +1,12 @@
-"""Fast deterministic unit tests for rqaselect. Run: python -m rqaselect.selfcheck."""
+"""Fast deterministic unit tests for parameter_selection. Run: python -m parameter_selection.selfcheck."""
 import numpy as np
 
-from rqaselect import common, method1, method2, method3
+from parameter_selection import (
+    add_lags_one_by_one as method2,
+    common,
+    ridge_and_surrogate_tests as method3,
+    uniform_lags_by_prediction as method1,
+)
 
 
 def run() -> dict:

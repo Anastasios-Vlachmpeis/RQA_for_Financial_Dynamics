@@ -8,10 +8,10 @@ A recurrence plot (RP) marks pairs of times at which the observed states are sim
 
 Install the shared `src/` packages in editable mode from the repo root with `pip install -e .` (`pyproject.toml`).
 
-- `src/` — shared library (`recplay`) and frozen/active study packages (`geobench`, `rqadesc`, `harrqa`, `diffrp`, `rqaselect`, `condpred`, `rpjepa`). Kept flat so existing SHA-256 protocol freezes and fingerprinted caches stay valid.
-- `tools/` — desktop interactive viewers (`rv5_rp_viewer.py`, `regime_rp_comparator.py`).
-- `studies/` — new self-contained research studies (one numbered ASCII folder per study).
-- `Research/` — existing study notebooks and reference cards (frozen paths preserved).
+- `src/` — shared library (`recplay`), unfrozen study packages (`learned_beta_plots`, `parameter_selection`), and frozen packages (`geobench`, `rqadesc`, `harrqa`, `condpred`, `rpjepa`). Kept flat so existing SHA-256 protocol freezes and fingerprinted caches stay valid.
+- `tools/` — desktop interactive viewers (`rv5_rp_viewer.py`, `regime_plot_comparison.py`, `intraday_3d_viewer.py`).
+- `studies/` — main research studies in plain lower-case folder names (`rqa_by_regime`, `geometry_benchmark`, `beta_asymmetry`, `parameter_selection`, `learned_beta_plots`, `har_plus_rqa_forecast`, `change_points`, `predictability_measures`).
+- `Research/` — panel builder, foundations, macro, reproductions, financial episodes, and frozen reference card (`Research/RQA Measures/00_reference_card.md`).
 - `data/` — gitignored raw upstream data (`data/raw/`) and derived panels/caches (`data/processed/`).
 - `outputs/` — single gitignored output root for new studies (`outputs/<study>/{tables,figures,checkpoints}/`).
 - `paper/` — curated thesis/manuscript drafts, final figures, and tables.
@@ -30,7 +30,7 @@ The simulation measures how much recurrence structure survives noise. The financ
 
 [Shared RP and RQA code](src/recplay/) implements delay embedding, Euclidean distance, β-divergence (both directions kept, so β plots are asymmetric unless β = 2), recurrence-rate thresholds and recurrence quantification analysis (RQA). The [foundations notebooks](notebooks/00_foundations/) illustrate how embedding and thresholds change a plot. The [macro notebook](notebooks/02_macro/CPI_UNRATE_FEDFUNDS_RR.ipynb) uses individual and joint RPs to describe recurrence across inflation, unemployment and the federal funds rate; it does not forecast them. The [predictability notebooks](notebooks/04_predictability/) test how well RQA measures track predictability in systems with known dynamics.
 
-**Choosing β, embedding dimension m, and delay τ.** The [embedding search](Research/Main/m%2Ct%2C%CE%B2%20search/Embedding_prediction_error.ipynb) scores candidate (m, τ) pairs using Ragwitz–Kantz local-constant prediction and, separately, a Euclidean RP-CNN. The [β grid](Research/Main/m%2Ct%2C%CE%B2%20search/Beta_grid_by_embedding.ipynb) tests five β values at each of the ten embeddings using the β-RP construction from Deckert et al. The [Bayesian search](Research/Main/m%2Ct%2C%CE%B2%20search/Bayesian_embedding_beta_search.ipynb) searches the same embeddings over a finer β grid using a Gaussian-process surrogate and expected improvement. Both β searches rank settings by forecast error on expanding folds within the training period, without using validation or test data.
+**Choosing β, embedding dimension m, and delay τ.** The [embedding search](studies/parameter_selection/embedding_by_prediction_error.ipynb) scores candidate (m, τ) pairs using Ragwitz–Kantz local-constant prediction and, separately, a Euclidean RP-CNN. The [β grid](studies/parameter_selection/beta_grid_search.ipynb) tests five β values at each of the ten embeddings using the β-RP construction from Deckert et al. The [Bayesian search](studies/parameter_selection/beta_bayesian_search.ipynb) searches the same embeddings over a finer β grid using a Gaussian-process surrogate and expected improvement. Both β searches rank settings by forecast error on expanding folds within the training period, without using validation or test data.
 
 Source data and generated tables are not tracked. The equity-premium reproduction uses the monthly Goyal–Welch workbook; E4 uses the archived Oxford–Man Realized Library. The [simulation and evaluation code](src/condpred/) is shared by E3 and E4.
 

@@ -6,7 +6,7 @@ From the RecPlay root, with NumPy, pandas and Matplotlib installed:
 python tools/rv5_rp_viewer.py
 ```
 
-The viewer opens a desktop window and reads the local `data/processed/european_indices/train.csv` export. If the file is absent, export it from [the training-panel notebook](../Research/Main/Index_training_panel.ipynb).
+The viewer opens a desktop window and reads the local `data/processed/european_indices/train.csv` export. If the file is absent, export it from [the training-panel notebook](../Research/Main/build_european_index_panel.ipynb).
 
 Select an index and a window of 21, 63 or 126 scheduled sessions. Drag the shared date slider or press the left/right arrow keys to advance both panels together. The highlighted bands show the same trailing window on the 2003–2014 histories. Drag either 3D surface to rotate it.
 
@@ -21,7 +21,7 @@ The banner updates with the current RP: recurrence rate (RR), determinism (DET),
 From the RecPlay root:
 
 ```shell
-python tools/regime_rp_comparator.py
+python tools/regime_plot_comparison.py
 ```
 
 Reads `data/processed/european_indices/train.csv` (the 8 retained development indices over 2003–2014 only) and compares two independently placed chunks (`Chunk A` and `Chunk B`, overlap allowed) side by side:

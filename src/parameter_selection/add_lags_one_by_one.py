@@ -12,8 +12,8 @@ from scipy.special import digamma
 from scipy.stats import norm
 
 from harrqa.stats import dm_hln
-from rqaselect import common
-from rqaselect.method1 import evaluate_lags_oos
+from parameter_selection import common
+from parameter_selection.uniform_lags_by_prediction import evaluate_lags_oos
 
 
 def select_nonuniform_2a(

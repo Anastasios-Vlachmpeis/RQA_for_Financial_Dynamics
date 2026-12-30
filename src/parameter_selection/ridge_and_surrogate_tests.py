@@ -4,7 +4,7 @@ import pandas as pd
 
 from harrqa.features import shuffle_within, window_stats
 from recplay.surrogates import iaaft
-from rqaselect import common
+from parameter_selection import common
 
 
 def _partial_out(X_fit: np.ndarray, B_fit: np.ndarray, X_eval: np.ndarray | None = None):

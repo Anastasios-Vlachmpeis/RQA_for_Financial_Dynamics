@@ -1,7 +1,7 @@
 """Method 1: Purged causal analogue kernel / k-NN cross-validation over uniform (m, tau)."""
 import numpy as np
 
-from rqaselect import common
+from parameter_selection import common
 
 
 def fit_select_method1(

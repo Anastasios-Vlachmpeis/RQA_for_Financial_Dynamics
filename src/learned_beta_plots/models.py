@@ -8,7 +8,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from diffrp.layer import DifferentiableBetaRP, _inv_sigmoid_bounded
+from learned_beta_plots.layer import DifferentiableBetaRP, _inv_sigmoid_bounded
 
 _LN2 = math.log(2.0)
 

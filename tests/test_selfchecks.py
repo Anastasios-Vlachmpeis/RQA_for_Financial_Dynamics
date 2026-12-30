@@ -22,18 +22,29 @@ def test_recplay_selfcheck():
     assert not failed, f"recplay.selfcheck failed: {failed}"
 
 
-def test_diffrp_selfcheck():
+def test_learned_beta_plots_selfcheck():
     try:
         import torch  # noqa: F401
     except ImportError:
         return
-    mod = importlib.import_module("diffrp.selfcheck")
+    mod = importlib.import_module("learned_beta_plots.selfcheck")
     results = mod.run()
     failed = [name for name, ok in results.items() if not ok]
-    assert not failed, f"diffrp.selfcheck failed: {failed}"
+    assert not failed, f"learned_beta_plots.selfcheck failed: {failed}"
+
+
+def test_parameter_selection_selfcheck():
+    try:
+        import torch  # noqa: F401
+    except ImportError:
+        return
+    mod = importlib.import_module("parameter_selection.selfcheck")
+    results = mod.run()
+    failed = [name for name, ok in results.items() if not ok]
+    assert not failed, f"parameter_selection.selfcheck failed: {failed}"
 
 
 if __name__ == "__main__":
-    for fn in (test_recplay_selfcheck, test_diffrp_selfcheck):
+    for fn in (test_recplay_selfcheck, test_learned_beta_plots_selfcheck, test_parameter_selection_selfcheck):
         fn()
         print("ok  ", fn.__name__)
