@@ -10,7 +10,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.widgets import RadioButtons, Slider
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from recplay.recurrence import euclidean_distances
 from recplay.rqa import line_lengths

@@ -9,10 +9,10 @@ import pandas as pd
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.widgets import RadioButtons, Slider
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from geobench.rqa import rqa_batch
-from recplay.recurrence import euclidean_distances
+from recplay.recurrence import beta_matrix, euclidean_distances
 
 
 MARKETS = {
@@ -111,17 +111,7 @@ def compute_dissimilarity(rv_win: np.ndarray, rv_median: float, measure: str, be
     elif measure == "Euc (raw rv5)":
         Dv = euclidean_distances(sv / rv_median)
     else:
-        s = sv / rv_median
-        if abs(beta - 1.0) < 1e-4:
-            ls = np.log(s)
-            diff_s = s[:, None, :] - s[None, :, :]
-            diff_l = ls[:, None, :] - ls[None, :, :]
-            sum_l = ls[:, None, :] + ls[None, :, :]
-            Dv = 0.5 * (diff_s * diff_l * (1.0 + 0.5 * (beta - 1.0) * sum_l)).sum(axis=-1)
-        else:
-            f = (s ** (beta - 1.0)) / (beta - 1.0)
-            Dv = 0.5 * ((s[:, None, :] - s[None, :, :]) * (f[:, None, :] - f[None, :, :])).sum(axis=-1)
-        Dv = np.maximum(Dv, 0.0)
+        Dv = beta_matrix(sv / rv_median, float(beta))
 
     D[np.ix_(idx, idx)] = Dv
     return D, valid_pairs, valid_state
@@ -135,8 +125,7 @@ def threshold_rp(D: np.ndarray, valid_pairs: np.ndarray, valid_state: np.ndarray
     eye = np.eye(n, dtype=bool)
 
     if mode == "RR%":
-        iu = np.triu_indices(n, 1)
-        vals = D[iu]
+        vals = D[valid_pairs & ~eye]
         vals = vals[np.isfinite(vals)]
         if len(vals) == 0:
             return R, "ε=—"
@@ -482,8 +471,7 @@ class RegimeRPComparator:
             self._updating_sliders = False
 
     def _rescale_one_eps_slider(self, slider: Slider, D: np.ndarray):
-        iu = np.triu_indices(len(D), 1)
-        v = D[iu]
+        v = D[~np.eye(len(D), dtype=bool)]
         v = v[np.isfinite(v)]
         if len(v) == 0:
             return

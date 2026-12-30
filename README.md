@@ -4,6 +4,20 @@ This is a research project on volatility forecasting. The question is whether a 
 
 A recurrence plot (RP) marks pairs of times at which the observed states are similar. The project compares three inputs: the raw time series, its Euclidean RP and its β-divergence RP. The comparison uses the same observations and lookback for all three, the same 2D CNN for both plots, and a 1D CNN with comparable tuning on the raw series. Evaluation is chronological, with overlapping windows kept apart across splits.
 
+## Repository layout
+
+Install the shared `src/` packages in editable mode from the repo root with `pip install -e .` (`pyproject.toml`).
+
+- `src/` — shared library (`recplay`) and frozen/active study packages (`geobench`, `rqadesc`, `harrqa`, `diffrp`, `rqaselect`, `condpred`, `rpjepa`). Kept flat so existing SHA-256 protocol freezes and fingerprinted caches stay valid.
+- `tools/` — desktop interactive viewers (`rv5_rp_viewer.py`, `regime_rp_comparator.py`).
+- `studies/` — new self-contained research studies (one numbered ASCII folder per study).
+- `Research/` — existing study notebooks and reference cards (frozen paths preserved).
+- `data/` — gitignored raw upstream data (`data/raw/`) and derived panels/caches (`data/processed/`).
+- `outputs/` — single gitignored output root for new studies (`outputs/<study>/{tables,figures,checkpoints}/`).
+- `paper/` — curated thesis/manuscript drafts, final figures, and tables.
+- `tests/` — unified self-check runner (`tests/test_selfchecks.py`).
+- `recurrence_fills/` — isolated missing-data side track with its own venv and caches.
+
 ## Volatility and measurement noise
 
 The simulation measures how much recurrence structure survives noise. The financial question is whether preserving that structure improves a forecast. The repository does not report a matched raw-series, Euclidean-RP and β-RP comparison on future realized variance.

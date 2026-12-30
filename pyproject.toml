@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recplay"
+version = "0.1.0"
+description = "Recurrence geometry and β-divergence recurrence plots for financial dynamics"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "scipy",
+]
+
+[project.optional-dependencies]
+dl = ["torch"]
+calendars = ["exchange-calendars==4.13.3"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
