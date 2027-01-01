@@ -23,7 +23,9 @@ reports/
 /recurrence_fills/data/raw/
 /recurrence_fills/data/processed/
 /recurrence_fills/data/vitaldb/snuadc/
-/recurrence_fills/
+/recurrence_fills/*
+!/recurrence_fills/judging_fills_without_truth/
+/recurrence_fills/judging_fills_without_truth/data/
 /Research/Main/.ipynb_checkpoints
 __pycache__/
 *.py[cod]
@@ -31,3 +33,8 @@ __pycache__/
 /outputs/
 *.egg-info/
 /notebooks/tables/european_indices/
+/scripts/make_example_figure.py
+/scripts/make_readme_figures.py
+/studies/forecasts_on_new_training_indices/beta_asymmetry_prediction.md
+/studies/forecasts_on_new_training_indices/plan_and_controls.md
+/studies/parameter_selection/beta_range_search/design_and_pass_marks.md
