@@ -53,7 +53,7 @@ def search_table(s):
     return t.round(2)
 
 def marks(runs):
-    """The pass marks fixed in design_and_pass_marks.md, for each plot version."""
+    """The pass marks, fixed before the run, for each plot version."""
     d, s = scenarios(runs), searches(runs); t = search_table(s); rows = []
     for v, name in VERSIONS.items():
         q = d[d.version == v]; inside = 100*(q.best_beta.abs() < 2.95).mean()
