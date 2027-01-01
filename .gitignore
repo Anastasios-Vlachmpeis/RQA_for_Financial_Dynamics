@@ -24,8 +24,9 @@ reports/
 /recurrence_fills/data/processed/
 /recurrence_fills/data/vitaldb/snuadc/
 /recurrence_fills/*
-!/recurrence_fills/judging_fills_without_truth/
-/recurrence_fills/judging_fills_without_truth/data/
+!/recurrence_fills/fill_quality/
+/recurrence_fills/fill_quality/data/
+/recurrence_fills/fill_quality/results/
 /Research/Main/.ipynb_checkpoints
 __pycache__/
 *.py[cod]
