@@ -96,5 +96,17 @@ def daily(m, symbol, year, score, h, forecast, **labels):
 
 
 def save(frame, name):
+    """Without the losses, which `load` computes again, and with compact types, so that millions of rows stay small."""
     OUT.mkdir(parents=True, exist_ok=True)
-    frame.to_pickle(OUT / name)
+    frame = frame.drop(columns=['qlike', 'mse'], errors='ignore')
+    words = [c for c in frame.columns if isinstance(frame[c].iloc[0], str)]
+    frame = frame.astype({c: 'category' for c in words} | ({'forecast': 'float32'} if 'forecast' in frame else {}))
+    frame.to_pickle(OUT / name, compression={'method': 'gzip', 'compresslevel': 1})
+
+
+def load(name):
+    frame = pd.read_pickle(OUT / f'{name}.pkl.gz')
+    if 'forecast' in frame:
+        y, f = frame.actual.to_numpy(float), frame.forecast.to_numpy(float)
+        frame = frame.assign(qlike=qlike(y, f), mse=(y - f) ** 2 * 1e8)
+    return frame

@@ -124,4 +124,6 @@ def run_market(symbol):
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as pool:
-        fs.save(pd.concat(pool.map(run_market, fs.SYMBOLS), ignore_index=True), 'har_plus_rqa_measures.pkl.gz')
+        forecasts = pd.concat(pool.map(run_market, fs.SYMBOLS), ignore_index=True)
+    for h, name in ((1, 'next_day'), (5, 'next_five_days')):
+        fs.save(forecasts[forecasts.h == h], f'har_plus_rqa_measures_{name}.pkl.gz')
