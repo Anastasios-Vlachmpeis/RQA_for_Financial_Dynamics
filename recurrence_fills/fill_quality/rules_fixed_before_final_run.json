@@ -1,0 +1,13 @@
+{
+ "fixed_at": "2027-01-01T13:52:41Z",
+ "recurrence_rate": 0.05,
+ "plot_score": "plot: unbroken lines @0.05",
+ "strongest_check_for_picking": "check: agrees with the 8 closest",
+ "neutral_check_for_picking": "check: distance to closest earlier stretch",
+ "checks_for_spotting": ["check: distance to closest earlier stretch", "check: 8 closest agree with each other"],
+ "plot_works": "lower end of the 95 % interval of the mean agreement is above 0.5 for picking and above 0.2 for spotting, in at least 3 of 4 cases",
+ "plot_adds": "ranks of plot score and check averaged, against the check alone: interval above 0 in at least 3 of 4 cases and below 0 in none. Picking uses the strongest check; spotting uses the average rank of its two checks",
+ "plot_is_practical": "error of the fill picked by the plot score minus error of always using the average of the 8 closest: interval below 0 in at least 3 of 4 cases",
+ "patients": "60 VitalDB patients in untouched_patients.npz, one run, unit = patient",
+ "sha256": {"fills_and_scores.py": "c566dbaa38be8d237a7b6eb67f40fb84a1b2f0cf677136ed8a07ea4e201e1a7b", "evaluate.py": "200518c33887f3c1a5d67dfce7b4d0b81e7248fd140f11decef16ea4c81195ba", "untouched_patients.npz": "849acd1b0277613254dc85d09adaad19df8922614cde2c799692af3ef5309e68"}
+}
