@@ -120,7 +120,7 @@ Raw data and derived caches are gitignored under `data/`:
 
 ```bibtex
 @misc{recplay2026,
-  author       = {Skoufas, Anastasios},
+  author       = {Vlachmpeis, Anastasios},
   title        = {RecPlay: Recurrence Geometry for Learning Financial Dynamics},
   year         = {2026},
   howpublished = {Research repository}
