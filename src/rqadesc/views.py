@@ -7,8 +7,9 @@ import matplotlib.pyplot as plt
 
 METRIC_COLORS = {'RR': '#8a8a8a', 'DET': '#257de0', 'L': '#00b894', 'ENTR': '#6a4ce2', 'LAM': '#f47230',
                  'TT': '#ec4647', 'ASYM': '#f2a600', 'Lmax': '#008a17', 'LAM_h': '#ee7fac', 'TT_h': '#7a5c00'}
-RULE_ORDER = ['fixed radius', 'fixed density', 'FAN', 'mutual FAN']
-RULE_COLORS = {'fixed radius': '#257de0', 'fixed density': '#f47230', 'FAN': '#00b894', 'mutual FAN': '#6a4ce2'}
+RULE_ORDER = ['fixed threshold', 'fixed density', 'FAN', 'mutual FAN']
+RULE_COLORS = {'fixed threshold': '#257de0', 'fixed density': '#f47230', 'FAN': '#00b894', 'mutual FAN': '#6a4ce2'}
+RENAMED = {'fixed radius': 'fixed threshold'}      # the frozen code and the saved tables use the older name
 LOG_X = -2.7          # where the log-Euclidean anchor is drawn on β axes
 
 plt.rcParams.update({'figure.dpi': 110, 'axes.spines.top': False, 'axes.spines.right': False,
@@ -20,7 +21,8 @@ def tables_dir(root):
 
 
 def read(root, name):
-    return pd.read_csv(tables_dir(root) / name)
+    f = pd.read_csv(tables_dir(root) / name)
+    return f.replace({'rule': RENAMED}) if 'rule' in f else f
 
 
 def beta_axis(ax):

@@ -48,7 +48,7 @@ No market data is needed for this example.
 ## The question in a bit more detail
 
 1. **Distance** ~ Euclidean distance on volatility, Euclidean distance on its logarithm, and β-divergence over a range of β
-2. **Threshold** ~ a fixed recurrence rate, a fixed radius, or a fixed number of nearest neighbours
+2. **Threshold rule** ~ a fixed recurrence rate, a fixed threshold, or a fixed number of nearest neighbours
 3. **Test** ~ do the plots separate calm from volatile periods, and do they add anything to standard volatility forecasts?
 
 The main comparisons include simple baselines and shuffled or surrogate series. Their design is written down before the runs, and some indices are kept aside for one final evaluation.

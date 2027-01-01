@@ -4,12 +4,13 @@ import numpy as np
 
 import market_windows as mw
 import rule_against_beta as rb
+import scorecard
 import threshold_rules as tr
 
 INK, SOFT, GRID = '#191919', '#666666', '#e6e6e6'
 VERSION = {'averaged': ('#257de0', 'o'), 'two-direction': ('#f47230', 'D')}
-RULE = {'microstate entropy': '#6a4ce2', 'fixed recurrence rate': '#00b894', 'FAN': '#f2a600', 'fixed radius': '#ec4647'}
-DASH = {'microstate entropy': '-', 'fixed recurrence rate': '--', 'FAN': '-.', 'fixed radius': ':'}
+RULE = {'microstate entropy': '#6a4ce2', 'fixed recurrence rate': '#00b894', 'FAN': '#f2a600', 'fixed threshold': '#ec4647'}
+DASH = {'microstate entropy': '-', 'fixed recurrence rate': '--', 'FAN': '-.', 'fixed threshold': ':'}
 
 
 def tidy(ax, title, axis='y'):
@@ -22,7 +23,7 @@ def tidy(ax, title, axis='y'):
 
 def ratios(table):
     """Rule swap / β swap per measure, one panel per set of rules."""
-    sets = list(rb.RULE_SETS)
+    sets = list(scorecard.RULE_SETS)
     fig, axes = plt.subplots(1, len(sets), figsize=(17, 3.9), sharey=True, sharex=True)
     for ax, name in zip(axes, sets):
         for y, m in enumerate(rb.SIX):
@@ -80,7 +81,7 @@ def example(symbol='.SPX', date='2011-09-30', beta=1.0):
     win = mw.windows_of(rv / np.nanmedian(rv), meta.end.iloc[[i]])
     saved = pickle.load(open(mw.OUT / 'measures' / f'{symbol[1:]}.pkl', 'rb'))
     d = 2 + list(tr.BETAS).index(beta)
-    shown = [('fixed radius', '10%'), ('fixed recurrence rate', '10%'), ('FAN', '10%'), rb.OWN, ('fixed radius', 'equally full'),
+    shown = [(rb.RADIUS, '10%'), ('fixed recurrence rate', '10%'), ('FAN', '10%'), rb.OWN, (rb.RADIUS, 'equally full'),
              ('fixed recurrence rate', 'equally full'), ('FAN', 'equally full')]
     fig, axes = plt.subplots(2, len(shown), figsize=(17, 6.6))
     for row, version in enumerate(tr.VERSIONS):
@@ -92,7 +93,7 @@ def example(symbol='.SPX', date='2011-09-30', beta=1.0):
             P = R[tr.PLOTS.index(rule)]
             ax.imshow(P, cmap='Greys', origin='lower', interpolation='nearest')
             ax.set_xticks([]); ax.set_yticks([])
-            ax.set_title(f'{rule[0]}\n{"own cutoff" if rule == rb.OWN else rule[1]}, here {100 * P.sum() / (60 * 59):.0f}%', fontsize=9, color=INK)
+            ax.set_title(f'{scorecard.current_name(rule[0])}\n{"own cutoff" if rule == rb.OWN else rule[1]}, here {100 * P.sum() / (60 * 59):.0f}%', fontsize=9, color=INK)
         axes[row, 0].set_ylabel(version, color=INK)
     fig.suptitle(f'{symbol[1:]}, 63 days to {meta.date.iloc[i]:%d %B %Y}, β = {beta:g}. The last number is the recurrence rate of this plot.', fontsize=10, x=.01, ha='left')
     fig.tight_layout()

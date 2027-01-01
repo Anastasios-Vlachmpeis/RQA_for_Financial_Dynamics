@@ -1,5 +1,5 @@
 """rqadesc.geometry with the β-divergence kept in both directions: D[i, j] = d_β(state i | state j).
-Same dissimilarities, rules, levels and measures. For a matrix that is not symmetric, the cutoffs of the two radius
+Same dissimilarities, rules, levels and measures. For a matrix that is not symmetric, the cutoffs of the first two
 rules use both halves of the plot. FAN keeps, in each column j, the k rows i with the smallest d(state i | state j)."""
 import numpy as np
 
@@ -9,7 +9,7 @@ from rqadesc.geometry import (BETAS, DISS, DISS_BETA, KS, M, METRICS, REDUCED_DI
                               levels, states)
 from rqadesc_twoway import kernel
 
-RULES = ('fixed radius', 'fixed recurrence rate', 'FAN', 'mutual FAN')
+RULES = ('fixed threshold', 'fixed recurrence rate', 'FAN', 'mutual FAN')
 
 
 def dissimilarity(s, d):
@@ -17,7 +17,7 @@ def dissimilarity(s, d):
 
 
 def calibrate(s, diss=range(len(DISS)), ks=KS):
-    """Fixed-radius ε per dissimilarity and level: pooled quantile over the calibration windows."""
+    """Fixed-threshold ε per dissimilarity and level: pooled quantile over the calibration windows."""
     rr, _ = levels(s.shape[1], ks)
     return np.array([np.quantile(cells(dissimilarity(s, d)).ravel(), rr) for d in diss])
 

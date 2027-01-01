@@ -25,7 +25,7 @@ def spec(pairs):
         'frozen_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'pairs': pairs,
         'plots': {'m': 4, 'tau': 1, 'window': data.W, 'states': data.W - 3, 'lmin': 2,
-                  'fixed radius eps': f'pooled quantile of windows ending by {run.CAL_LAST_YEAR}'},
+                  'fixed threshold eps': f'pooled quantile of windows ending by {run.CAL_LAST_YEAR}'},
         'baselines': list(run.BASELINES),
         'models': 'baseline; baseline + stats (sd, max-median and lag-1 autocorrelation of log rv5 in the window); baseline + pair; '
                   'baseline + pair time-shuffled; baseline + pair from within-window shuffled plots; baseline + stats + pair',

@@ -149,7 +149,7 @@ def noise_rule(x, nb=8, B=60, seed=0):
 
 # ---------- one full scenario ----------
 def extremes(x, b):
-    """What the plot looks like at this beta: where recurrences sit, and how full a fixed radius makes it."""
+    """What the plot looks like at this beta: where recurrences sit, and how full a fixed threshold makes it."""
     u, l = pair_distances(x, b); lev = np.log(sum(x[:, k:k+N] for k in range(M))); r = lev.argsort(1).argsort(1)*3//N
     a, c = np.take_along_axis(r, np.broadcast_to(I, (len(x), len(I))), 1), np.take_along_axis(r, np.broadcast_to(J, (len(x), len(J))), 1)
     o = {}

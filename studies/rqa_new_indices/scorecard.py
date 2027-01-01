@@ -10,8 +10,23 @@ NAMES = ['rule_against_beta', 'chosen_recurrence_rate', 'separation', 'surrogate
          'other_settings_rule_against_beta', 'other_settings_chosen_rate', 'medians_by_regime', 'around_onsets']
 
 
+THRESHOLD = 'fixed threshold'
+
+
+def current_name(text):
+    """The frozen files and the saved tables use an older name for the fixed threshold."""
+    return text.replace(rb.RADIUS, THRESHOLD)
+
+
+RULE_SETS = {current_name(name): [(current_name(rule), setting) for rule, setting in rules] for name, rules in rb.RULE_SETS.items()}
+
+
 def load():
-    return {n: pd.read_csv(s.TABLES / f'{n}.csv.gz') for n in NAMES}
+    out = {n: pd.read_csv(s.TABLES / f'{n}.csv.gz') for n in NAMES}
+    for t in out.values():
+        for c in {'rule', 'rules'} & set(t):
+            t[c] = t[c].map(current_name)
+    return out
 
 
 def main_test(t, indices=('all eight', 'six new indices')):
@@ -41,9 +56,9 @@ def predictions(T):
     passed = main_test(T['rule_against_beta']).passes.sort_index()
     for version in tr.VERSIONS:
         at = lambda t: t[t.version == version]
-        n = [int(passed[version, k].sum()) for k in (rb.MAIN, 'four rules, equally full, without fixed radius')]
+        n = [int(passed[version, k].sum()) for k in (rb.MAIN, 'four rules, equally full, without fixed threshold')]
         put('Main: the rule matters more than β', version, f'{n[0]} of 6 measures', n[0] >= 5)
-        put('Without fixed radius it no longer holds', version, f'{n[1]} of 6 measures pass', n[1] < 5)
+        put('Without fixed threshold it no longer holds', version, f'{n[1]} of 6 measures pass', n[1] < 5)
         c = at(T['chosen_recurrence_rate']).set_index('dissimilarity')
         put('Microstate entropy plots fuller than 30%', version, f'{100 * c.average.min():.0f} to {100 * c.average.max():.0f}%', c.average.min() > .3)
         x = 100 * c.average[[f'β = {b:g}' for b in tr.BETAS if 0 <= b <= 4]]
@@ -64,10 +79,10 @@ def predictions(T):
         e = at(T['separation']); e = e[e.indices == 'all eight']
         old = e[e.setting.isin(['5%', '10%', '20%', '31%'])]
         h = old[(old['values'] == 'as is') & (old.comparison == 'high vs low volatility')]
-        r = h[(h.rule == rb.RADIUS) & (h.measure == 'RR') & ((h.beta > 0) | (h.dissimilarity == 'Euclidean (raw)'))]
+        r = h[(h.rule == THRESHOLD) & (h.measure == 'RR') & ((h.beta > 0) | (h.dissimilarity == 'Euclidean (raw)'))]
         st = h[h.measure.isin(s.LINES)].assign(d=lambda f: (f.auc - .5).abs()).groupby('rule').d.median()
-        put('Fixed radius: emptier when volatile, strongest separation', version,
-            f'{_share(r.high < .5)}; {st[rb.RADIUS]:.2f} against {st[rb.RATE]:.2f} and {st[rb.FAN]:.2f}', (r.high < .5).mean() >= .95 and st[rb.RADIUS] > max(st[rb.RATE], st[rb.FAN]))
+        put('Fixed threshold: emptier when volatile, strongest separation', version,
+            f'{_share(r.high < .5)}; {st[THRESHOLD]:.2f} against {st[rb.RATE]:.2f} and {st[rb.FAN]:.2f}', (r.high < .5).mean() >= .95 and st[THRESHOLD] > max(st[rb.RATE], st[rb.FAN]))
         sh = [((f.auc - .5).abs() < .05).mean() for _, f in old[(old['values'] == 'level removed') & old.measure.isin(rb.SIX)].groupby('comparison')]
         put('Little left once the level is removed', version, ', '.join(map(_share, sh)) + ' of settings', min(sh) > .5)
         j = old[(old.comparison == 'jump-heavy vs rest') & (old.rule == rb.FAN) & (old.setting == '10%') & old.beta.notna()]

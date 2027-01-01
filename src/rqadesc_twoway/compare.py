@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 RATE = 'fixed recurrence rate'
-RULES = ['fixed radius', RATE, 'FAN', 'mutual FAN']
+RULES = ['fixed threshold', RATE, 'FAN', 'mutual FAN']
+RENAMED = {'fixed density': RATE, 'fixed radius': 'fixed threshold'}
 NAMES = ['separation_P1', 'curves_P1', 'separation_P3', 'separation_P5', 'separation_S', 'timing', 'surrogates',
          'fan_overlap', 'redundancy', 'separation_K2', 'k2_link', 'surrogates_K2']
 COMPS = ['high vs low volatility', 'jump-heavy vs rest', 'crisis vs calm episodes']
@@ -14,8 +15,8 @@ LINES = ['DET', 'L', 'ENTR', 'LAM', 'TT']
 
 
 def load(folder):
-    """All tables of one run. The averaged run used an older label for the fixed recurrence rate."""
-    return {n: pd.read_csv(Path(folder) / f'{n}.csv.gz').replace({'rule': {'fixed density': RATE}}) for n in NAMES}
+    """All tables of one run, with the current rule names. The frozen code and the saved tables use older ones."""
+    return {n: pd.read_csv(Path(folder) / f'{n}.csv.gz').replace({'rule': RENAMED}) for n in NAMES}
 
 
 def _pct(x):
@@ -54,16 +55,16 @@ def predictions(T):
     out = {}
     sep, cur = T['separation_P1'], T['curves_P1']
     lv = sep[sep.comparison == 'P1 level']
-    s = _by(lv[lv.rule != 'fixed radius'], ['rule', 'k', 'metric'], _has_half).mean()
-    out['L1 level invisible unless the radius is fixed'] = (f'{_pct(s)} of curves', s >= .95)
-    fr = lv[lv.rule == 'fixed radius']
+    s = _by(lv[lv.rule != 'fixed threshold'], ['rule', 'k', 'metric'], _has_half).mean()
+    out['L1 level invisible unless the threshold is fixed'] = (f'{_pct(s)} of curves', s >= .95)
+    fr = lv[lv.rule == 'fixed threshold']
     blind = _by(fr[fr.diss.isin(['Euclidean (log)', 'β = 0'])], ['rule', 'k', 'metric'], _has_half).mean()
     rr = fr[fr.metric == 'RR']
     below = (rr[(rr.beta > 0) | (rr.diss == 'Euclidean (raw)')].hi < .5).mean()
     above = (rr[rr.beta < 0].lo > .5).mean()
     grow = np.median([np.corrcoef(g.beta.abs(), (g.auc - .5).abs())[0, 1]
                       for _, k in rr[rr.beta.notna()].groupby('k') for g in (k[k.beta > 0], k[k.beta < 0])])
-    out['L2 fixed radius: log-E and β = 0 blind; RR down for β > 0, up for β < 0; grows with |β|'] = (
+    out['L2 fixed threshold: log-E and β = 0 blind; RR down for β > 0, up for β < 0; grows with |β|'] = (
         f'{_pct(blind)}; {_pct(below)}, {_pct(above)}; correlation {grow:.2f}', min(blind, below, above) >= .95 and grow > 0)
     ps = sep[(sep.comparison == 'P1 persistence') & sep.metric.isin(['DET', 'L', 'Lmax', 'LAM', 'TT'])]
     s = (ps.lo > .5).mean()
@@ -75,7 +76,7 @@ def predictions(T):
     s = pf.flat.mean()
     out['P3 FAN and mutual FAN flat in β'] = (f'{_pct(s)} of curves', s >= .95)
     jp = sep[(sep.comparison == 'P1 jumps') & (sep.beta >= 1) & sep.metric.isin([*LINES, 'Lmax', 'RR'])]
-    for rule in (RATE, 'fixed radius'):
+    for rule in (RATE, 'fixed threshold'):
         r = _by(jp[jp.rule == rule], ['k', 'metric'],
                 lambda g: np.corrcoef(g.beta, (g.auc - .5).abs())[0, 1] if g.auc.std() > 0 else np.nan)
         out[f'J1 jumps, {rule}: separation grows with β above 1'] = (f'{_pct((r > 0).mean())} of curves', (r > 0).mean() >= .5)
@@ -112,11 +113,11 @@ def predictions(T):
 
     p5 = T['separation_P5']
     hv = p5[p5.comparison == 'P5 high vs low volatility']
-    rr = hv[(hv.rule == 'fixed radius') & (hv.metric == 'RR') & ((hv.beta > 0) | (hv.diss == 'Euclidean (raw)'))]
+    rr = hv[(hv.rule == 'fixed threshold') & (hv.metric == 'RR') & ((hv.beta > 0) | (hv.diss == 'Euclidean (raw)'))]
     st = hv[hv.metric.isin(LINES)].assign(s=lambda f: (f.auc - .5).abs()).groupby('rule').s.median()
     a = (rr.hi < .5).mean()
-    out['R1 fixed radius: RR lower when volatile, and strongest separation'] = (
-        f"{_pct(a)}; {st['fixed radius']:.2f} against {st[RATE]:.2f} and {st['FAN']:.2f}", a >= .95 and st['fixed radius'] > max(st[RATE], st['FAN']))
+    out['R1 fixed threshold: RR lower when volatile, and strongest separation'] = (
+        f"{_pct(a)}; {st['fixed threshold']:.2f} against {st[RATE]:.2f} and {st['FAN']:.2f}", a >= .95 and st['fixed threshold'] > max(st[RATE], st['FAN']))
     r2 = []
     for c in COMPS:
         f = p5[(p5.comparison == f'P5 {c}, level removed') & p5.metric.isin([*LINES, 'Lmax'])]
@@ -132,12 +133,12 @@ def predictions(T):
     L = pd.concat([sep, p5]); L = L[L.metric == 'L']
     comps = ['P1 level', 'P1 persistence', 'P1 jumps', *(f'P5 {c}' for c in COMPS)]
     m = sk[sk.comparison.isin(comps)].merge(L[key + ['auc']], on=key, suffixes=('_K2', '_L'))
-    m = m[~((m.comparison == 'P1 level') & (m.rule != 'fixed radius'))]
+    m = m[~((m.comparison == 'P1 level') & (m.rule != 'fixed threshold'))]
     s = (((m.auc_K2 - .5).abs() - (m.auc_L - .5).abs()).abs() <= .05).mean()
     out['K2 K₂ separates as strongly as L'] = (f'{_pct(s)} of settings', s >= .8)
-    a = (lk[(lk.rule != 'fixed radius') & (lk.k >= 3)].coverage >= .95).mean()
-    b = (lk[(lk.rule == 'fixed radius') & (lk.k <= 6)].coverage < .8).mean()
-    out['K3 K₂ estimable without a fixed radius, often not with one'] = (f'{_pct(a)}; {_pct(b)} of settings', a >= .95 and b >= .5)
+    a = (lk[(lk.rule != 'fixed threshold') & (lk.k >= 3)].coverage >= .95).mean()
+    b = (lk[(lk.rule == 'fixed threshold') & (lk.k <= 6)].coverage < .8).mean()
+    out['K3 K₂ estimable without a fixed threshold, often not with one'] = (f'{_pct(a)}; {_pct(b)} of settings', a >= .95 and b >= .5)
     k4 = [((sk[sk.comparison == f'P5 {c}, level removed'].auc - .5).abs() < .05).mean() for c in COMPS]
     out['K4 little left of K₂ once the level is removed'] = (', '.join(map(_pct, k4)) + ' of settings', min(k4) > .5)
     r = T['surrogates_K2']; r = r[~r.source.str.startswith('P1')]
